@@ -48,15 +48,15 @@ struct CueRoot: View {
         let glowColors = p.ink.glow
         // Glow only while the script is actually being read
         let reading = state.open && p.glow && p.status == .live
-        // Steady when voice level is off; follows loudness when it is on
-        let strength = p.voiceLevel ? 0.55 + 0.45 * Double(p.level) : 0.9
         let gradient = LinearGradient(colors: [glowColors[0], glowColors[1], glowColors[0]],
                                       startPoint: .leading, endPoint: .trailing)
 
         ZStack(alignment: .top) {
             // Light spilling from under the cue: a two-tone gradient with fine grain
-            GrainyGlow(gradient: gradient, width: w + 2 * s, height: h, radius: r, shoulder: s)
-                .opacity(reading ? min(1, 0.95 * strength) : 0)
+            GlowStrength(loudness: p.loudness, followsVoice: p.voiceLevel) { strength in
+                GrainyGlow(gradient: gradient, width: w + 2 * s, height: h, radius: r, shoulder: s)
+                    .opacity(reading ? min(1, 0.95 * strength) : 0)
+            }
 
             ZStack(alignment: .top) {
                 Color.black
@@ -70,17 +70,32 @@ struct CueRoot: View {
             .clipShape(NotchShape(bottomRadius: r, shoulder: s))
             .overlay(
                 // a hairline rim of the same light along the lower edge
-                NotchShape(bottomRadius: r, shoulder: s)
-                    .stroke(gradient, lineWidth: 1)
-                    .opacity(reading ? 0.45 * strength : 0)
-                    .frame(width: w + 2 * s, height: h)
+                GlowStrength(loudness: p.loudness, followsVoice: p.voiceLevel) { strength in
+                    NotchShape(bottomRadius: r, shoulder: s)
+                        .stroke(gradient, lineWidth: 1)
+                        .opacity(reading ? 0.45 * strength : 0)
+                        .frame(width: w + 2 * s, height: h)
+                }
             )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.42, dampingFraction: 0.88), value: state.open)
         .animation(.spring(response: 0.32, dampingFraction: 1), value: open)
         .animation(.easeOut(duration: 0.45), value: reading)
-        .animation(.linear(duration: 0.12), value: p.level)
+    }
+}
+
+/// Hands its content the glow strength: steady when voice level is off, following loudness when on.
+/// Only this small view redraws as the voice level moves.
+struct GlowStrength<Content: View>: View {
+    @ObservedObject var loudness: Loudness
+    let followsVoice: Bool
+    @ViewBuilder let content: (Double) -> Content
+
+    var body: some View {
+        let strength = followsVoice ? 0.55 + 0.45 * Double(loudness.level) : 0.9
+        content(strength)
+            .animation(.linear(duration: 0.12), value: loudness.level)
     }
 }
 
@@ -148,7 +163,7 @@ struct CueContent: View {
             header
                 .frame(height: metrics.notchHeight)
             ZStack {
-                ScriptViewport(p: p)
+                ScriptViewport(p: p, head: p.head)
                     .opacity(p.countdown == nil ? 1 : 0.18)
                     .blur(radius: p.countdown == nil ? 0 : 3)
                 if let n = p.countdown {
@@ -171,7 +186,7 @@ struct CueContent: View {
                 Text(statusText)
             }
             Spacer(minLength: metrics.notchWidth + 16)
-            Text(Prompter.clock(p.remaining))
+            Text(Prompter.clock(TimeInterval(p.remainingSeconds)))
         }
         .font(.system(size: 11, weight: .medium).monospacedDigit())
         .foregroundStyle(Color.white.opacity(0.58))
@@ -266,6 +281,7 @@ extension AnyTransition {
 
 struct ScriptViewport: View {
     @ObservedObject var p: Prompter
+    @ObservedObject var head: Playhead
 
     var body: some View {
         let ink = Prompter.inks[min(p.inkIndex, Prompter.inks.count - 1)].color
@@ -279,7 +295,7 @@ struct ScriptViewport: View {
             .background(GeometryReader { g in
                 Color.clear.preference(key: TextHeightKey.self, value: g.size.height)
             })
-            .offset(y: p.lineHeight * 0.2 - p.offset)
+            .offset(y: p.lineHeight * 0.2 - min(head.offset, p.maxOffset))
             .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
             .clipped()
             .mask(LinearGradient(stops: [

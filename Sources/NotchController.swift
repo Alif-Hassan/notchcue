@@ -60,9 +60,10 @@ final class NotchController {
             prompter?.scroll(by: -dy)
         }
         panel.contentView = host
+        p.makeDisplayLink = { [weak host] target, selector in host?.displayLink(target: target, selector: selector) }
 
-        p.$isPlaying.combineLatest(p.$offset, p.$countdown)
-            .map { $0 || $1 > 0 || $2 != nil }
+        p.$isPlaying.combineLatest(p.$atStart, p.$countdown)
+            .map { $0 || !$1 || $2 != nil }
             .removeDuplicates()
             .sink { [weak self] active in MainActor.assumeIsolated { self?.setActive(active) } }
             .store(in: &bag)

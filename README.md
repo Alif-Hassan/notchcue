@@ -23,12 +23,14 @@ It stays hidden when you share your screen, so the people on the other side neve
 - **Counts you in**: an optional three or five second countdown before the script starts moving
 - **Glows while you read**: a soft gradient glow around the cue, and it can follow how loud you speak
 - **Hover to hold**: move the pointer over the cue to pause it, move away and it carries on
+- **Tucks itself away**: when the script ends, the cue closes back into the notch after a few seconds
 - **Hidden from screen sharing**: Zoom, Meet, Teams and screen recordings don't capture it (you can turn this off)
 - **Your pace and look**: speed in words per minute, text size, width, how many lines show, and the text colour
 - **Any display**: pick which screen it shows on. Without a notch it sits at the top of the screen
 - **Keyboard shortcuts**: ⌃⌥Space to play or pause, ⌃⌥↑ and ⌃⌥↓ to go back or forward a line, ⌃⌥R to restart
 - **Quiet sounds**: a tick for the countdown, a cue for pause and resume, and one at the end of the script
 - **Lives in the menu bar**: write or paste your script there, and tick Open at login to keep it around
+- **Light**: nothing runs while it's idle, and the scroll is synced to your display's refresh rate
 
 ## Install
 

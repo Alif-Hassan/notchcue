@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds NotchCue.app (universal: Apple Silicon + Intel) into ./build.
 # Usage: ./build.sh [--install]
+# SWIFT_FLAGS="-D NOTCHCUE_TEST" adds the test hooks (notchcue://set, notchcue://dump).
 #
 # Signing: SIGN_ID picks the identity. Unset, it uses a local identity named
 # "NotchCue Local Signing" if one exists (keeps the microphone permission across
@@ -16,7 +17,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/NotchCue.iconset
 
 echo "Compiling…"
 for ARCH in arm64 x86_64; do
-  xcrun swiftc -O -swift-version 5 -parse-as-library \
+  xcrun swiftc -O -swift-version 5 -parse-as-library ${SWIFT_FLAGS:-} \
     -target "$ARCH-apple-macos14.0" \
     Sources/*.swift \
     -o "build/NotchCue-$ARCH"

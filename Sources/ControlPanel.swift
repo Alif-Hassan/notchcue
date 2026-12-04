@@ -117,7 +117,7 @@ struct ControlPanel: View {
 
             Divider()
             HStack {
-                Text("NotchCue 1.0").foregroundStyle(.secondary)
+                Text("NotchCue \(Self.version)").foregroundStyle(.secondary)
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }
                     .keyboardShortcut("q")
@@ -132,6 +132,8 @@ struct ControlPanel: View {
         }
         .onAppear { screens = ScreenItem.all() }
     }
+
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 
     private var header: some View {
         HStack(alignment: .center, spacing: 8) {
@@ -172,11 +174,11 @@ struct ControlPanel: View {
             Button {
                 if p.isPlaying { p.restart() } else { p.stop() }
             } label: {
-                Image(systemName: p.isPlaying || p.offset == 0 ? "arrow.counterclockwise" : "xmark")
+                Image(systemName: p.isPlaying || p.atStart ? "arrow.counterclockwise" : "xmark")
                     .frame(width: 20)
             }
             .controlSize(.large)
-            .help(p.isPlaying || p.offset == 0 ? "Restart from the top" : "Close the cue")
+            .help(p.isPlaying || p.atStart ? "Restart from the top" : "Close the cue")
             .disabled(!p.isActive)
         }
         .padding(.horizontal, 20)
@@ -194,7 +196,7 @@ struct ControlPanel: View {
     private var statusLine: String {
         switch p.status {
         case .countdown: return "Starting in \(p.countdown ?? 0)"
-        case .live, .holding, .paused: return "\(Prompter.clock(p.remaining)) left"
+        case .live, .holding, .paused: return "\(Prompter.clock(TimeInterval(p.remainingSeconds))) left"
         case .finished: return "Finished"
         case .ready: return "Ready"
         }

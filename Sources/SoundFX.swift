@@ -11,7 +11,7 @@ final class SoundFX: @unchecked Sendable {
     private let player = AVAudioPlayerNode()
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
     private var buffers: [Cue: AVAudioPCMBuffer] = [:]
-    private var ready = false
+    private var idleStop: DispatchWorkItem?
 
     /// Overall level; kept low because a call's microphone can pick it up.
     var volume: Float = 0.55
@@ -36,15 +36,29 @@ final class SoundFX: @unchecked Sendable {
         }
     }
 
+    /// Main thread only. The engine runs just long enough to play the sound, then stops,
+    /// so the audio hardware isn't kept awake between cues.
     func play(_ cue: Cue) {
         guard let buffer = buffers[cue] else { return }
-        if !ready {
-            do { try engine.start(); ready = true } catch { return }
+        idleStop?.cancel()
+        if !engine.isRunning {
+            do { try engine.start() } catch { return }
         }
         player.volume = volume
         player.scheduleBuffer(buffer, at: nil, options: .interrupts)
         if !player.isPlaying { player.play() }
+        let seconds = Double(buffer.frameLength) / format.sampleRate
+        let work = DispatchWorkItem { [weak self] in
+            self?.player.stop()
+            self?.engine.stop()
+        }
+        idleStop = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds + 2, execute: work)
     }
+
+    #if NOTCHCUE_TEST
+    var debugState: String { "engine=\(engine.isRunning) player=\(player.isPlaying)" }
+    #endif
 
     // MARK: Synthesis
 

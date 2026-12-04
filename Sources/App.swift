@@ -67,6 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             case "back": p.nudge(lines: -1)
             case "forward": p.nudge(lines: 1)
+            #if NOTCHCUE_TEST
+            case "set": TestHooks.set(url)
+            case "dump": TestHooks.dump()
+            #endif
             default: break
             }
         }
